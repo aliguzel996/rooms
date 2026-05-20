@@ -1,4 +1,7 @@
 node_modules/
-Rooms windows/
+Rooms web/
+Rooms itch/
+Rooms windows/*
+!Rooms windows/Rooms Portable.exe
 dist/
 *.log

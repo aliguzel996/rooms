@@ -8,8 +8,7 @@
     "build:web": "node scripts/build-web.mjs",
     "start": "electron .",
     "pack:windows": "npm run build:web && node scripts/build-windows.mjs",
-    "pack:setup": "npm run pack:windows",
-    "pack:itch": "npm run pack:windows",
+    "pack:portable": "npm run pack:windows",
     "build:all": "npm run build:web && npm run pack:windows"
   },
   "devDependencies": {

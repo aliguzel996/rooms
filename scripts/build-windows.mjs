@@ -41,13 +41,15 @@ if (!cli) {
 }
 
 const windowsDir = path.join(root, "Rooms windows");
-const itchDir = path.join(root, "Rooms itch");
-const setupFile = path.join(windowsDir, "Rooms Setup.exe");
+const portableFile = path.join(windowsDir, "Rooms Portable.exe");
+const staleSetupFile = path.join(windowsDir, "Rooms Setup.exe");
+const staleSetupBlockmapFile = path.join(windowsDir, "Rooms Setup.exe.blockmap");
 const stalePortableFile = path.join(windowsDir, "Rooms.exe");
 
 fs.rmSync(stalePortableFile, { force: true });
-fs.rmSync(setupFile, { force: true });
-fs.rmSync(itchDir, { recursive: true, force: true });
+fs.rmSync(staleSetupFile, { force: true });
+fs.rmSync(staleSetupBlockmapFile, { force: true });
+fs.rmSync(portableFile, { force: true });
 
 const result = spawnSync(
   process.execPath,
@@ -63,19 +65,10 @@ if ((result.status ?? 1) !== 0) {
   process.exit(result.status ?? 1);
 }
 
-if (!fs.existsSync(setupFile)) {
-  console.error(`Expected setup installer was not created: ${setupFile}`);
+if (!fs.existsSync(portableFile)) {
+  console.error(`Expected portable executable was not created: ${portableFile}`);
   process.exit(1);
 }
 
-fs.mkdirSync(itchDir, { recursive: true });
-fs.copyFileSync(setupFile, path.join(itchDir, "Rooms Setup.exe"));
-fs.writeFileSync(
-  path.join(itchDir, "README.txt"),
-  "Upload Rooms Setup.exe to itch.io as the Windows setup installer.\n",
-  "utf8"
-);
-
 console.log(`Windows app written to ${path.join(windowsDir, "win-unpacked")}`);
-console.log(`Setup installer written to ${setupFile}`);
-console.log(`Itch upload folder written to ${itchDir}`);
+console.log(`Portable executable written to ${portableFile}`);
