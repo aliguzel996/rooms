@@ -27,10 +27,6 @@ const controls = {
   boxShell: $("#boxShell"),
   wallHeight: $("#wallHeight"),
   wallShell: $("#wallShell"),
-  boxChamferEnabled: $("#boxChamferEnabled"),
-  boxChamferAmount: $("#boxChamferAmount"),
-  boxChamferSegments: $("#boxChamferSegments"),
-  boxFloorChamferEnabled: $("#boxFloorChamferEnabled"),
   floorClosed: $("#floorClosed"),
   toggleCeiling: $("#toggleCeiling"),
   ceilingWidth: $("#ceilingWidth"),
@@ -65,10 +61,6 @@ const controls = {
   wallSurfaceControls: $("#wallSurfaceControls"),
   removeWall: $("#removeWall"),
   addWall: $("#addWall"),
-  chamferEditControls: $("#chamferEditControls"),
-  chamferEditAmount: $("#chamferEditAmount"),
-  chamferEditSegments: $("#chamferEditSegments"),
-  applyChamferAll: $("#applyChamferAll"),
   lookSurface: $("#lookSurface"),
   placeWindow: $("#placeWindow"),
   domeHdriControls: $("#domeHdriControls"),
@@ -174,7 +166,6 @@ const CAMERA_VIEW_PRESETS = {
 };
 
 const BOX_WALL_SURFACES = ["back", "front", "left", "right"];
-
 const ASSET_PRESETS = {
   chair: { label: "CHAIR", width: 1.35, height: 1.85, depth: 1.35 },
   table: { label: "TABLE", width: 2.8, height: 1.15, depth: 1.55 },
@@ -203,11 +194,6 @@ const state = {
     height: 4.2,
     boxShell: 0.25,
     wallShell: 0.25,
-    chamferEnabled: false,
-    chamferAmount: 0.35,
-    chamferSegments: 8,
-    chamferOverrides: {},
-    floorChamferEnabled: false,
     floorClosed: true,
     ceilingEnabled: false,
     ceilingWidth: 10,
@@ -236,7 +222,6 @@ const state = {
     pointerWallHit: null,
     pointerMissingWallHit: null,
     pointerSliceCapHit: null,
-    pointerChamferHit: null,
     pointerOpeningId: null,
     pointerSliceCapOpeningId: null,
     pointerSphereDirection: null,
@@ -249,8 +234,6 @@ const state = {
     selectedSliceCap: false,
     selectedSliceCapOpeningId: null,
     placingSliceCapPatch: false,
-    hoverChamferId: null,
-    selectedChamferId: null,
   },
   objects: [],
   selectedId: null,
@@ -605,7 +588,6 @@ function makeUndoSnapshot() {
   room.pointerWallHit = null;
   room.pointerMissingWallHit = null;
   room.pointerSliceCapHit = null;
-  room.pointerChamferHit = null;
   room.pointerOpeningId = null;
   room.pointerSliceCapOpeningId = null;
   room.pointerSphereDirection = null;
@@ -613,7 +595,6 @@ function makeUndoSnapshot() {
   room.placingOpening = false;
   room.placingSliceCapPatch = false;
   room.hoverSliceCap = false;
-  room.hoverChamferId = null;
   room.openingDragActive = false;
   const slice = structuredClone(state.slice);
   slice.draftCapOpening = null;
@@ -671,10 +652,7 @@ function restoreUndoSnapshot(snapshot) {
   restoringUndo = true;
   state.room = structuredClone(snapshot.room);
   state.room.sphereFloorShell ??= 0.25;
-  state.room.floorChamferEnabled ??= false;
-  state.room.chamferOverrides ??= {};
   state.room.selectedSliceCapOpeningId ??= null;
-  state.room.selectedChamferId ??= null;
   state.objects = structuredClone(snapshot.objects);
   state.selectedId = snapshot.selectedId;
   state.nextId = snapshot.nextId;
@@ -2164,28 +2142,6 @@ function getSliceCapHit(event) {
   };
 }
 
-function getChamferHit(event) {
-  if (state.room.shape !== "box" || !state.room.chamferEnabled) {
-    return null;
-  }
-  const pointer = pointerToNdc(event);
-  if (!pointer) {
-    return null;
-  }
-  const raycaster = new THREE.Raycaster();
-  raycaster.setFromCamera(pointer, camera);
-  const hits = raycaster.intersectObjects(roomGroup.children, true);
-  const hit = hits.find((item) => item.object.userData.chamferId);
-  if (!hit) {
-    return null;
-  }
-  return {
-    id: hit.object.userData.chamferId,
-    point: hit.point,
-    distance: hit.distance,
-  };
-}
-
 function getSphereOpeningHit(event) {
   if (state.room.shape !== "sphere") {
     return null;
@@ -2445,32 +2401,11 @@ function updateWindowEditorUi() {
   controls.removeWindow.textContent = target.opening.kind === "wall" ? "remove patch" : "remove window";
 }
 
-function setWallPopoverMode(mode = "window") {
-  const chamferMode = mode === "chamfer";
-  controls.lookSurface.hidden = chamferMode;
-  controls.windowWidth.closest("label").hidden = chamferMode;
-  controls.windowHeight.closest("label").hidden = chamferMode;
-  controls.placeWindow.hidden = chamferMode;
-  controls.removeWall.hidden = chamferMode || controls.removeWall.hidden;
-  controls.windowEditControls.hidden = chamferMode || controls.windowEditControls.hidden;
-  controls.wallSurfaceControls.hidden = chamferMode || controls.wallSurfaceControls.hidden;
-  if (controls.chamferEditControls) {
-    controls.chamferEditControls.hidden = !chamferMode;
-  }
-}
-
 function updateWallSurfaceUi() {
   if (!controls.wallSurfaceControls) {
     return;
   }
-  if (state.room.selectedChamferId) {
-    setWallPopoverMode("chamfer");
-    const values = chamferEditorValues(state.room.selectedChamferId);
-    controls.chamferEditAmount.value = values.amount;
-    controls.chamferEditSegments.value = values.segments;
-    return;
-  }
-  setWallPopoverMode("window");
+  controls.lookSurface.hidden = false;
   const selectedWall = state.room.shape === "box" && BOX_WALL_SURFACES.includes(state.room.selectedSurface);
   const missingWall = state.room.shape === "box" && BOX_WALL_SURFACES.includes(state.room.selectedMissingSurface);
   const selectedSliceCap = Boolean(state.room.selectedSliceCap);
@@ -2598,35 +2533,6 @@ function removeSelectedBoxWall() {
   state.needsRender = true;
 }
 
-function applyChamferEditorToSelection(applyAll = false) {
-  if (!state.room.selectedChamferId && !applyAll) {
-    return;
-  }
-  pushUndoSnapshot();
-  const amount = clamp(
-    readNumber(controls.chamferEditAmount, state.room.chamferAmount),
-    0,
-    Math.max(0, Math.min(state.room.width, state.room.depth) / 2 - 0.02)
-  );
-  const segments = clamp(Math.round(readNumber(controls.chamferEditSegments, state.room.chamferSegments)), 1, 32);
-  state.room.chamferEnabled = true;
-  state.room.chamferOverrides ??= {};
-  if (applyAll) {
-    state.room.chamferAmount = amount;
-    state.room.chamferSegments = segments;
-    state.room.chamferOverrides = {};
-  } else {
-    state.room.chamferOverrides[state.room.selectedChamferId] = { amount, segments };
-  }
-  controls.boxChamferEnabled.checked = true;
-  controls.boxChamferAmount.value = state.room.chamferAmount;
-  controls.boxChamferSegments.value = state.room.chamferSegments;
-  makeRoom();
-  updateRoomUi();
-  updateWindowEditorUi();
-  state.needsRender = true;
-}
-
 function addSelectedBoxWall() {
   const surface = state.room.selectedMissingSurface;
   if (!BOX_WALL_SURFACES.includes(surface)) {
@@ -2670,7 +2576,6 @@ function selectBoxWindowOpening(opening, event) {
   state.room.selectedSliceCap = false;
   state.room.hoverSliceCap = false;
   state.room.selectedSliceCapOpeningId = null;
-  state.room.selectedChamferId = null;
   state.room.hoverSurface = null;
   state.room.hoverMissingSurface = null;
   state.room.hoverSliceCap = false;
@@ -2702,7 +2607,6 @@ function selectSphereOpening(opening, event) {
   state.room.selectedSliceCap = false;
   state.room.hoverSliceCap = false;
   state.room.selectedSliceCapOpeningId = null;
-  state.room.selectedChamferId = null;
   state.room.placingOpening = false;
   state.room.draftOpening = null;
   state.room.pendingWindow = null;
@@ -2728,7 +2632,6 @@ function selectSphereSurface(direction, event) {
   state.room.selectedMissingSurface = null;
   state.room.selectedSliceCap = false;
   state.room.selectedSliceCapOpeningId = null;
-  state.room.selectedChamferId = null;
   state.room.placingOpening = false;
   state.room.pendingWindow = {
     width: clamp(Number(controls.windowWidth.value) || Number(controls.openingLong.value) || 1.6, 0.2, 8),
@@ -2752,7 +2655,6 @@ function selectBoxWall(hit, event) {
   state.room.selectedSliceCap = false;
   state.room.hoverSliceCap = false;
   state.room.selectedSliceCapOpeningId = null;
-  state.room.selectedChamferId = null;
   state.room.selectedBoxOpeningId = null;
   state.room.placingWindow = false;
   state.room.placingSliceCapPatch = false;
@@ -2777,7 +2679,6 @@ function selectSliceCapSurface(hit, event) {
   state.room.hoverMissingSurface = null;
   state.room.selectedBoxOpeningId = null;
   state.room.selectedSliceCapOpeningId = null;
-  state.room.selectedChamferId = null;
   state.room.placingWindow = false;
   state.room.placingSliceCapPatch = false;
   state.room.pendingWindow = null;
@@ -2806,7 +2707,6 @@ function selectSliceCapOpening(opening, event) {
   state.room.selectedOpeningId = null;
   state.room.selectedSurface = null;
   state.room.selectedMissingSurface = null;
-  state.room.selectedChamferId = null;
   state.room.placingWindow = false;
   state.room.placingSliceCapPatch = false;
   state.slice.draftCapOpening = null;
@@ -2820,27 +2720,6 @@ function selectSliceCapOpening(opening, event) {
   state.needsRender = true;
 }
 
-function selectChamfer(hit, event) {
-  state.room.selectedChamferId = hit.id;
-  state.room.hoverChamferId = hit.id;
-  state.room.selectedSurface = null;
-  state.room.hoverSurface = null;
-  state.room.selectedMissingSurface = null;
-  state.room.hoverMissingSurface = null;
-  state.room.selectedSliceCap = false;
-  state.room.hoverSliceCap = false;
-  state.room.selectedSliceCapOpeningId = null;
-  state.room.selectedBoxOpeningId = null;
-  state.room.placingWindow = false;
-  state.room.placingSliceCapPatch = false;
-  state.slice.draftCapOpening = null;
-  state.slice.pendingCapOpening = null;
-  showWallWindowPopover(event, "CHAMFER");
-  updateWindowEditorUi();
-  makeRoom();
-  state.needsRender = true;
-}
-
 function selectMissingBoxWall(hit, event) {
   state.room.selectedMissingSurface = hit.surface;
   state.room.hoverMissingSurface = hit.surface;
@@ -2849,7 +2728,6 @@ function selectMissingBoxWall(hit, event) {
   state.room.selectedSliceCap = false;
   state.room.hoverSliceCap = false;
   state.room.selectedSliceCapOpeningId = null;
-  state.room.selectedChamferId = null;
   state.room.selectedBoxOpeningId = null;
   state.room.placingWindow = false;
   state.room.placingSliceCapPatch = false;
@@ -2876,23 +2754,19 @@ function updateBoxWallHover(event) {
     return;
   }
   const capHit = getSliceCapHit(event);
-  const chamferHit = capHit ? null : getChamferHit(event);
-  const hit = capHit || chamferHit ? null : getBoxWallHit(event);
-  const missingHit = hit || capHit || chamferHit ? null : getBoxMissingWallHit(event);
+  const hit = capHit ? null : getBoxWallHit(event);
+  const missingHit = hit || capHit ? null : getBoxMissingWallHit(event);
   const nextSurface = hit?.surface || null;
   const nextMissingSurface = missingHit?.surface || null;
   const nextSliceCap = Boolean(capHit);
-  const nextChamferId = chamferHit?.id || null;
   if (
     state.room.hoverSurface !== nextSurface ||
     state.room.hoverMissingSurface !== nextMissingSurface ||
-    state.room.hoverSliceCap !== nextSliceCap ||
-    state.room.hoverChamferId !== nextChamferId
+    state.room.hoverSliceCap !== nextSliceCap
   ) {
     state.room.hoverSurface = nextSurface;
     state.room.hoverMissingSurface = nextMissingSurface;
     state.room.hoverSliceCap = nextSliceCap;
-    state.room.hoverChamferId = nextChamferId;
     makeRoom();
     state.needsRender = true;
   }
@@ -3516,244 +3390,6 @@ function addSliceEndCap(group) {
   }
 }
 
-function createVerticalChamferGeometry(cornerX, cornerZ, signX, signZ, radius, bottomY, topY, segments) {
-  const centerX = cornerX - signX * radius;
-  const centerZ = cornerZ - signZ * radius;
-  const positions = [];
-  const indices = [];
-  const safeSegments = clamp(Math.round(segments), 1, 32);
-
-  for (let index = 0; index <= safeSegments; index += 1) {
-    const angle = (index / safeSegments) * (Math.PI / 2);
-    const x = centerX + signX * Math.cos(angle) * radius;
-    const z = centerZ + signZ * Math.sin(angle) * radius;
-    positions.push(x, bottomY, z, x, topY, z);
-  }
-
-  for (let index = 0; index < safeSegments; index += 1) {
-    const base = index * 2;
-    indices.push(base, base + 1, base + 3);
-    indices.push(base, base + 3, base + 2);
-  }
-
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  return geometry;
-}
-
-function createVerticalChamferLineGeometry(cornerX, cornerZ, signX, signZ, radius, bottomY, topY, segments) {
-  const centerX = cornerX - signX * radius;
-  const centerZ = cornerZ - signZ * radius;
-  const safeSegments = clamp(Math.round(segments), 1, 32);
-  const bottom = [];
-  const top = [];
-  const positions = [];
-  for (let index = 0; index <= safeSegments; index += 1) {
-    const angle = (index / safeSegments) * (Math.PI / 2);
-    const x = centerX + signX * Math.cos(angle) * radius;
-    const z = centerZ + signZ * Math.sin(angle) * radius;
-    bottom.push(new THREE.Vector3(x, bottomY, z));
-    top.push(new THREE.Vector3(x, topY, z));
-  }
-  const add = (start, end) => positions.push(start.x, start.y, start.z, end.x, end.y, end.z);
-  for (let index = 0; index < safeSegments; index += 1) {
-    add(bottom[index], bottom[index + 1]);
-    add(top[index], top[index + 1]);
-  }
-  add(bottom[0], top[0]);
-  add(bottom[bottom.length - 1], top[top.length - 1]);
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  return geometry;
-}
-
-function createHorizontalChamferGeometry(axis, start, end, fixedSide, sideSign, cornerY, ySign, radius, segments) {
-  const safeSegments = clamp(Math.round(segments), 1, 32);
-  const positions = [];
-  const indices = [];
-  const centerY = cornerY - ySign * radius;
-  const centerSide = fixedSide - sideSign * radius;
-  const lengthValues = [start, end];
-
-  lengthValues.forEach((lengthValue) => {
-    for (let index = 0; index <= safeSegments; index += 1) {
-      const angle = (index / safeSegments) * (Math.PI / 2);
-      const side = centerSide + sideSign * Math.cos(angle) * radius;
-      const y = centerY + ySign * Math.sin(angle) * radius;
-      if (axis === "x") {
-        positions.push(lengthValue, y, side);
-      } else {
-        positions.push(side, y, lengthValue);
-      }
-    }
-  });
-
-  const row = safeSegments + 1;
-  for (let index = 0; index < safeSegments; index += 1) {
-    const a = index;
-    const b = index + 1;
-    const c = row + index;
-    const d = row + index + 1;
-    indices.push(a, c, b);
-    indices.push(b, c, d);
-  }
-
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  return geometry;
-}
-
-function addChamferSurface(group, geometry, material, opacity = 0.42, chamferId = "chamfer") {
-  const active = state.room.selectedChamferId === chamferId || state.room.hoverChamferId === chamferId;
-  const mesh = new THREE.Mesh(geometry, material.clone());
-  if (active) {
-    mesh.material.color.set(0xe5e5e5);
-    mesh.material.opacity = Math.max(mesh.material.opacity || 0.08, state.display.wireframe ? 0.2 : 0.88);
-    mesh.material.transparent = true;
-  }
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  mesh.userData.chamferId = chamferId;
-  tagSliceRole(mesh, "wall");
-  group.add(mesh);
-
-  if (!showOutlineLines()) {
-    return;
-  }
-  const lines = new THREE.LineSegments(new THREE.EdgesGeometry(geometry), makeLineMaterial(active ? 1 : opacity));
-  lines.userData.chamferId = chamferId;
-  tagSliceRole(lines, "wall");
-  group.add(lines);
-}
-
-function boxChamferWallBounds() {
-  const thickness = Math.max(0.01, clamp(Number.isFinite(Number(state.room.wallShell)) ? Number(state.room.wallShell) : 0, 0, 1.2));
-  const leftPresent = !isBoxWallRemoved("left");
-  const rightPresent = !isBoxWallRemoved("right");
-  const backPresent = !isBoxWallRemoved("back");
-  const frontPresent = !isBoxWallRemoved("front");
-  return {
-    minX: leftPresent ? -state.room.width / 2 - thickness : -state.room.width / 2,
-    maxX: rightPresent ? state.room.width / 2 + thickness : state.room.width / 2,
-    minZ: backPresent ? -state.room.depth / 2 - thickness : -state.room.depth / 2,
-    maxZ: frontPresent ? state.room.depth / 2 + thickness : state.room.depth / 2,
-  };
-}
-
-function boxChamferCeilingBounds(fallbackBounds) {
-  if (!state.room.ceilingEnabled) {
-    return fallbackBounds;
-  }
-  const ceiling = activeBoxCeilingLayout();
-  return {
-    minX: ceiling.centerX - ceiling.width / 2,
-    maxX: ceiling.centerX + ceiling.width / 2,
-    minZ: ceiling.centerZ - ceiling.depth / 2,
-    maxZ: ceiling.centerZ + ceiling.depth / 2,
-  };
-}
-
-function chamferOverride(id) {
-  state.room.chamferOverrides ??= {};
-  return state.room.chamferOverrides[id] || null;
-}
-
-function chamferEditorValues(id = state.room.selectedChamferId) {
-  const override = id ? chamferOverride(id) : null;
-  return {
-    amount: override?.amount ?? state.room.chamferAmount,
-    segments: override?.segments ?? state.room.chamferSegments,
-  };
-}
-
-function addBoxChamfers(group, wallBottomY, wallTopY) {
-  if (!state.room.chamferEnabled) {
-    return;
-  }
-  const radiusLimit = Math.max(0.02, Math.min(state.room.width, state.room.depth, Math.max(0.1, wallTopY - wallBottomY)) / 2 - 0.02);
-  const material = makeMaterial(0xf6f6f6, 0.82);
-  material.side = THREE.DoubleSide;
-  const wallBounds = boxChamferWallBounds();
-  const topBounds = boxChamferCeilingBounds(wallBounds);
-  const getConfig = (id) => {
-    const values = chamferEditorValues(id);
-    return {
-      radius: clamp(Number(values.amount) || 0, 0, radiusLimit),
-      segments: clamp(Math.round(Number(values.segments) || 1), 1, 32),
-    };
-  };
-  const addHorizontalPiece = (bounds, y, ySign, prefix, side, axis, fixedSide, sideSign) => {
-    const id = `${prefix}-${side}`;
-    const { radius, segments } = getConfig(id);
-    if (radius <= 0.001) {
-      return;
-    }
-    const xStart = bounds.minX + radius;
-    const xEnd = bounds.maxX - radius;
-    const zStart = bounds.minZ + radius;
-    const zEnd = bounds.maxZ - radius;
-    if (axis === "x" && xEnd > xStart) {
-      addChamferSurface(group, createHorizontalChamferGeometry("x", xStart, xEnd, fixedSide, sideSign, y, ySign, radius, segments), material, 0.38, id);
-    }
-    if (axis === "z" && zEnd > zStart) {
-      addChamferSurface(group, createHorizontalChamferGeometry("z", zStart, zEnd, fixedSide, sideSign, y, ySign, radius, segments), material, 0.38, id);
-    }
-  };
-  const addHorizontal = (bounds, y, ySign, prefix = "edge") => {
-    addHorizontalPiece(bounds, y, ySign, prefix, "back", "x", bounds.minZ, -1);
-    addHorizontalPiece(bounds, y, ySign, prefix, "front", "x", bounds.maxZ, 1);
-    addHorizontalPiece(bounds, y, ySign, prefix, "left", "z", bounds.minX, -1);
-    addHorizontalPiece(bounds, y, ySign, prefix, "right", "z", bounds.maxX, 1);
-  };
-
-  const corners = [
-    { x: wallBounds.minX, z: wallBounds.minZ, sx: -1, sz: -1, walls: ["left", "back"] },
-    { x: wallBounds.maxX, z: wallBounds.minZ, sx: 1, sz: -1, walls: ["right", "back"] },
-    { x: wallBounds.maxX, z: wallBounds.maxZ, sx: 1, sz: 1, walls: ["right", "front"] },
-    { x: wallBounds.minX, z: wallBounds.maxZ, sx: -1, sz: 1, walls: ["left", "front"] },
-  ];
-
-  corners.forEach((corner) => {
-    if (corner.walls.some((surface) => isBoxWallRemoved(surface))) {
-      return;
-    }
-    const id = `vertical-${corner.walls.join("-")}`;
-    const { radius, segments } = getConfig(id);
-    if (radius <= 0.001) {
-      return;
-    }
-    addChamferSurface(
-      group,
-      createVerticalChamferGeometry(corner.x, corner.z, corner.sx, corner.sz, radius, wallBottomY, wallTopY, segments),
-      material,
-      0.5,
-      id
-    );
-  });
-
-  if (state.room.floorChamferEnabled) {
-    addHorizontal(wallBounds, wallBottomY, -1, "floor-outer");
-    const innerBounds = {
-      minX: -state.room.width / 2,
-      maxX: state.room.width / 2,
-      minZ: -state.room.depth / 2,
-      maxZ: state.room.depth / 2,
-    };
-    const addInner = (bounds, y) => {
-      addHorizontalPiece(bounds, y, 1, "floor-inner", "back", "x", bounds.minZ, 1);
-      addHorizontalPiece(bounds, y, 1, "floor-inner", "front", "x", bounds.maxZ, -1);
-      addHorizontalPiece(bounds, y, 1, "floor-inner", "left", "z", bounds.minX, 1);
-      addHorizontalPiece(bounds, y, 1, "floor-inner", "right", "z", bounds.maxX, -1);
-    };
-    addInner(innerBounds, 0);
-  }
-  addHorizontal(topBounds, wallTopY, 1, "top");
-}
-
 function createSphereFloorCapGeometry(radius, thickness) {
   const depth = clamp(thickness, 0, radius);
   if (depth <= 0.001) {
@@ -4025,11 +3661,6 @@ function makeRoom() {
         color: 0xf4f4f4,
       });
     }
-    addBoxChamfers(
-      roomGroup,
-      wallBottomY,
-      wallBottomY + height + (state.room.ceilingEnabled ? floorVisualThickness : 0)
-    );
     addBoxWindowOpenings();
     addSliceEndCap(roomGroup);
     state.room.placingOpening = false;
@@ -4698,11 +4329,6 @@ function readRoomControls() {
     state.room.boxShell = clamp(readNumber(controls.boxShell, 0.25), 0, 1.2);
     state.room.height = clamp(readNumber(controls.wallHeight, 4.2), 0.1, 100);
     state.room.wallShell = clamp(readNumber(controls.wallShell, 0.25), 0, 1.2);
-    state.room.chamferEnabled = controls.boxChamferEnabled.checked;
-    state.room.chamferAmount = clamp(readNumber(controls.boxChamferAmount, 0.35), 0, Math.max(0, Math.min(state.room.width, state.room.depth) / 2 - 0.02));
-    state.room.chamferSegments = clamp(Math.round(readNumber(controls.boxChamferSegments, 8)), 1, 32);
-    state.room.chamferOverrides ??= {};
-    state.room.floorChamferEnabled = controls.boxFloorChamferEnabled.checked;
     state.room.floorClosed = controls.floorClosed.checked;
     const outerCeiling = boxCeilingOuterSize();
     const lockCeilingToWalls = removedBoxWalls().length > 0;
@@ -4734,11 +4360,6 @@ function readRoomControls() {
     controls.boxShell.value = state.room.boxShell;
     writeControlValue(controls.wallHeight, state.room.height);
     controls.wallShell.value = state.room.wallShell;
-    controls.boxChamferEnabled.checked = state.room.chamferEnabled;
-    controls.boxChamferAmount.max = String(Math.max(0, Math.min(state.room.width, state.room.depth) / 2 - 0.02));
-    controls.boxChamferAmount.value = state.room.chamferAmount;
-    controls.boxChamferSegments.value = state.room.chamferSegments;
-    controls.boxFloorChamferEnabled.checked = state.room.floorChamferEnabled;
     controls.floorClosed.checked = state.room.floorClosed;
     const outerCeiling = boxCeilingOuterSize();
     controls.ceilingWidth.min = String(outerCeiling.width);
@@ -4818,11 +4439,9 @@ function resetScene() {
   state.room.shape = "box";
   state.room.sphereFloorEnabled = true;
   state.room.sphereFloorShell = 0.25;
-  state.room.chamferOverrides = {};
   state.room.openings = [];
   state.room.boxOpenings = [];
   state.room.removedWalls = [];
-  state.room.chamferOverrides = {};
   state.room.selectedBoxOpeningId = null;
   state.room.nextBoxOpeningId = 1;
   state.room.hoverSurface = null;
@@ -4832,8 +4451,6 @@ function resetScene() {
   state.room.selectedSliceCap = false;
   state.room.selectedSliceCapOpeningId = null;
   state.room.hoverSliceCap = false;
-  state.room.selectedChamferId = null;
-  state.room.hoverChamferId = null;
   state.room.placingWindow = false;
   state.room.placingSliceCapPatch = false;
   state.room.pendingWindow = null;
@@ -4889,7 +4506,6 @@ function clearSceneForRoomShapeChange() {
   state.room.pointerWallHit = null;
   state.room.pointerMissingWallHit = null;
   state.room.pointerSliceCapHit = null;
-  state.room.pointerChamferHit = null;
   state.room.pointerOpeningId = null;
   state.room.pointerSliceCapOpeningId = null;
   state.room.pointerSphereDirection = null;
@@ -4897,8 +4513,6 @@ function clearSceneForRoomShapeChange() {
   state.room.hoverSliceCap = false;
   state.room.selectedSliceCap = false;
   state.room.selectedSliceCapOpeningId = null;
-  state.room.hoverChamferId = null;
-  state.room.selectedChamferId = null;
   state.room.placingSliceCapPatch = false;
   state.slice.capOpenings = [];
   state.slice.nextCapOpeningId = 1;
@@ -5264,11 +4878,6 @@ function updateRoomUi() {
     controls.boxShell.value = room.boxShell;
     writeControlValue(controls.wallHeight, room.height);
     controls.wallShell.value = room.wallShell;
-    controls.boxChamferEnabled.checked = room.chamferEnabled;
-    controls.boxChamferAmount.max = String(Math.max(0, Math.min(room.width, room.depth) / 2 - 0.02));
-    controls.boxChamferAmount.value = room.chamferAmount;
-    controls.boxChamferSegments.value = room.chamferSegments;
-    controls.boxFloorChamferEnabled.checked = room.floorChamferEnabled;
     controls.floorClosed.checked = room.floorClosed;
     const outerCeiling = boxCeilingOuterSize();
     if (removedBoxWalls().length > 0) {
@@ -6516,10 +6125,6 @@ function bindEvents() {
     controls.boxShell,
     controls.wallHeight,
     controls.wallShell,
-    controls.boxChamferEnabled,
-    controls.boxChamferAmount,
-    controls.boxChamferSegments,
-    controls.boxFloorChamferEnabled,
     controls.floorClosed,
     controls.ceilingWidth,
     controls.ceilingDepth,
@@ -6529,7 +6134,7 @@ function bindEvents() {
     controls.sphereFloorEnabled,
     controls.sphereFloorShell,
     controls.glassBlur,
-  ].forEach((control) => {
+  ].filter(Boolean).forEach((control) => {
     control.addEventListener("input", updateRoomFromControls);
     control.addEventListener("change", updateRoomFromControls);
   });
@@ -6642,11 +6247,6 @@ function bindEvents() {
   controls.removeWall.addEventListener("click", removeSelectedBoxWall);
   controls.addWall.addEventListener("click", addSelectedBoxWall);
   controls.lookSurface.addEventListener("click", lookAtSelectedSurface);
-  [controls.chamferEditAmount, controls.chamferEditSegments].forEach((control) => {
-    control.addEventListener("input", () => applyChamferEditorToSelection(false));
-    control.addEventListener("change", () => applyChamferEditorToSelection(false));
-  });
-  controls.applyChamferAll.addEventListener("click", () => applyChamferEditorToSelection(true));
   [controls.windowOffsetX, controls.windowOffsetY].forEach((control) => {
     control.addEventListener("input", updateWindowPositionFromSliders);
     control.addEventListener("change", updateWindowPositionFromSliders);
@@ -6871,13 +6471,11 @@ function bindEvents() {
     state.room.pointerOpeningId = state.room.shape === "box" ? getBoxOpeningHit(event)?.id || null : null;
     state.room.pointerSliceCapOpeningId = getSliceCapOpeningHit(event)?.id || null;
     const sliceCapHit = state.room.pointerOpeningId || state.room.pointerSliceCapOpeningId ? null : getSliceCapHit(event);
-    const chamferHit = sliceCapHit ? null : getChamferHit(event);
-    const wallHit = state.room.shape === "box" && !sliceCapHit && !chamferHit ? getBoxWallHit(event) : null;
+    const wallHit = state.room.shape === "box" && !sliceCapHit ? getBoxWallHit(event) : null;
     state.room.pointerSliceCapHit = sliceCapHit;
-    state.room.pointerChamferHit = chamferHit;
     state.room.pointerWallHit = wallHit;
     state.room.pointerMissingWallHit =
-      state.room.shape === "box" && !state.room.pointerWallHit && !state.room.pointerSliceCapHit && !state.room.pointerChamferHit
+      state.room.shape === "box" && !state.room.pointerWallHit && !state.room.pointerSliceCapHit
         ? getBoxMissingWallHit(event)
         : null;
     state.room.pointerSphereOpeningId = state.room.shape === "sphere" ? getSphereOpeningHit(event)?.id || null : null;
@@ -6948,8 +6546,6 @@ function bindEvents() {
         selectSliceCapOpening(sliceOpening, event);
       } else if (opening) {
         selectBoxWindowOpening(opening, event);
-      } else if (state.room.pointerChamferHit) {
-        selectChamfer(state.room.pointerChamferHit, event);
       } else if (state.room.pointerSliceCapHit) {
         selectSliceCapSurface(state.room.pointerSliceCapHit, event);
       } else if (state.room.pointerWallHit) {
@@ -6961,11 +6557,9 @@ function bindEvents() {
         state.room.selectedMissingSurface = null;
         state.room.selectedSliceCap = false;
         state.room.selectedSliceCapOpeningId = null;
-        state.room.selectedChamferId = null;
         state.room.hoverSurface = null;
         state.room.hoverMissingSurface = null;
         state.room.hoverSliceCap = false;
-        state.room.hoverChamferId = null;
         state.room.selectedBoxOpeningId = null;
         hideWallWindowPopover();
         makeRoom();
@@ -7005,7 +6599,6 @@ function bindEvents() {
     state.room.pointerWallHit = null;
     state.room.pointerMissingWallHit = null;
     state.room.pointerSliceCapHit = null;
-    state.room.pointerChamferHit = null;
     state.room.pointerOpeningId = null;
     state.room.pointerSliceCapOpeningId = null;
     state.room.pointerSphereDirection = null;
@@ -7021,7 +6614,6 @@ function bindEvents() {
     state.room.pointerWallHit = null;
     state.room.pointerMissingWallHit = null;
     state.room.pointerSliceCapHit = null;
-    state.room.pointerChamferHit = null;
     state.room.pointerOpeningId = null;
     state.room.pointerSliceCapOpeningId = null;
     state.room.pointerSphereDirection = null;

@@ -48,24 +48,6 @@
                   </label>
                 </div>
                 <label class="check-row room-check-row">
-                  <span>CHAMFER</span>
-                  <input id="boxChamferEnabled" type="checkbox" />
-                </label>
-                <div class="measure-grid box-measure-grid">
-                  <label>
-                    <span>AMOUNT</span>
-                    <input id="boxChamferAmount" type="number" min="0" max="5" step="0.05" value="0.35" />
-                  </label>
-                  <label>
-                    <span>SEGMENTS</span>
-                    <input id="boxChamferSegments" type="number" min="1" max="32" step="1" value="8" />
-                  </label>
-                </div>
-                <label class="check-row room-check-row">
-                  <span>FLOOR CHAMFER?</span>
-                  <input id="boxFloorChamferEnabled" type="checkbox" />
-                </label>
-                <label class="check-row room-check-row">
                   <span>FLOOR CLOSED</span>
                   <input id="floorClosed" type="checkbox" checked />
                 </label>
@@ -412,17 +394,6 @@
             </div>
             <div id="wallSurfaceControls" class="wall-surface-controls" hidden>
               <button id="addWall" class="chip" type="button">add wall</button>
-            </div>
-            <div id="chamferEditControls" class="chamfer-edit-controls" hidden>
-              <label>
-                <span>AMOUNT</span>
-                <input id="chamferEditAmount" type="number" min="0" max="5" step="0.05" value="0.35" />
-              </label>
-              <label>
-                <span>SEGMENTS</span>
-                <input id="chamferEditSegments" type="number" min="1" max="32" step="1" value="8" />
-              </label>
-              <button id="applyChamferAll" class="chip" type="button">apply all</button>
             </div>
             <button id="placeWindow" class="chip" type="button">place window</button>
             <button id="removeWall" class="chip danger-chip" type="button" hidden>remove wall</button>

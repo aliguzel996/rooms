@@ -614,8 +614,7 @@ body.resizing-sidebar {
   grid-column: 1 / -1;
 }
 
-.window-edit-controls,
-.chamfer-edit-controls {
+.window-edit-controls {
   grid-column: 1 / -1;
   display: grid;
   gap: 8px;
@@ -632,8 +631,7 @@ body.resizing-sidebar {
 }
 
 .window-edit-controls[hidden],
-.wall-surface-controls[hidden],
-.chamfer-edit-controls[hidden] {
+.wall-surface-controls[hidden] {
   display: none !important;
 }
 
