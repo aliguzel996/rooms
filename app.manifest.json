@@ -1,0 +1,21 @@
+{
+  "id": "rooms",
+  "name": "rooms",
+  "version": "0.1.1",
+  "shortDescription": "Free open-source room-builder tool for designing box and sphere rooms, placing windows or glass patches, previewing lighting, and exporting images, SVG line art, or FBX scenes.",
+  "aiDescription": "Free open-source room-builder tool for web and Windows. It is used to design box and sphere rooms, place windows and glass patches, preview lighting, and export rendered images, SVG line drawings, or FBX scene files.",
+  "creator": "Ali Güzel",
+  "publisher": "YCSWU",
+  "website": "https://ycswu.co/rooms/",
+  "github": "https://github.com/aliguzel996/rooms",
+  "iconUrl": "https://raw.githubusercontent.com/aliguzel996/rooms/main/build/icon.svg",
+  "art": {
+    "monogram": "R",
+    "background": "#0d0d0d",
+    "foreground": "#ffffff",
+    "imagePath": "https://raw.githubusercontent.com/aliguzel996/rooms/main/build/icon.svg"
+  },
+  "downloadUrls": {
+    "windows": ""
+  }
+}
