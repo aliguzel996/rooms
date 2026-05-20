@@ -1,0 +1,40 @@
+{
+  "appId": "com.local.roomsnapbuilder",
+  "productName": "Rooms",
+  "electronVersion": "32.3.3",
+  "asar": true,
+  "npmRebuild": false,
+  "buildDependenciesFromSource": false,
+  "directories": {
+    "output": "Rooms windows"
+  },
+  "files": [
+    "index.html",
+    "styles.css",
+    "app.js",
+    "vendor/**/*",
+    "electron/**/*",
+    "build/**/*",
+    "package.json"
+  ],
+  "win": {
+    "icon": "build/icon.ico",
+    "target": [
+      {
+        "target": "nsis",
+        "arch": [
+          "x64"
+        ]
+      }
+    ],
+    "artifactName": "Rooms Setup.${ext}"
+  },
+  "nsis": {
+    "oneClick": false,
+    "perMachine": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "Rooms"
+  }
+}

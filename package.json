@@ -1,0 +1,19 @@
+{
+  "name": "rooms",
+  "version": "0.1.1",
+  "description": "Rooms web and Windows app.",
+  "main": "electron/main.mjs",
+  "type": "module",
+  "scripts": {
+    "build:web": "node scripts/build-web.mjs",
+    "start": "electron .",
+    "pack:windows": "npm run build:web && node scripts/build-windows.mjs",
+    "pack:setup": "npm run pack:windows",
+    "pack:itch": "npm run pack:windows",
+    "build:all": "npm run build:web && npm run pack:windows"
+  },
+  "devDependencies": {
+    "electron": "32.3.3",
+    "electron-builder": "^24.13.3"
+  }
+}

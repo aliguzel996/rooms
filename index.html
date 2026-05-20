@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rooms</title>
+    <link rel="icon" href="build/icon.svg" type="image/svg+xml" />
+    <link rel="alternate icon" href="build/icon.ico" />
+    <link rel="apple-touch-icon" href="build/icon-192.png" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <main class="workspace">
+        <aside class="sidebar" aria-label="Controls">
+          <section class="panel compact">
+            <div class="panel-title">ROOM</div>
+            <div class="room-mode-grid">
+              <button class="chip active" data-room-shape="box" type="button">box room</button>
+              <button class="chip" data-room-shape="sphere" type="button">sphere room</button>
+            </div>
+            <div class="room-settings-box">
+              <div id="boxRoomControls" class="box-room-controls">
+                <div class="measure-subtitle">FLOOR</div>
+                <div class="measure-grid box-measure-grid">
+                  <label>
+                    <span>WIDTH</span>
+                    <input id="roomWidth" type="text" inputmode="decimal" value="10" />
+                  </label>
+                  <label>
+                    <span>DEPTH</span>
+                    <input id="roomDepth" type="text" inputmode="decimal" value="8" />
+                  </label>
+                  <label>
+                    <span>SHELL</span>
+                    <input id="boxShell" type="number" min="0" max="1.2" step="0.05" value="0.25" />
+                  </label>
+                </div>
+                <div class="measure-subtitle">WALL</div>
+                <div class="measure-grid box-measure-grid">
+                  <label>
+                    <span>HEIGHT</span>
+                    <input id="wallHeight" type="text" inputmode="decimal" value="4.2" />
+                  </label>
+                  <label>
+                    <span>SHELL</span>
+                    <input id="wallShell" type="number" min="0" max="1.2" step="0.05" value="0.25" />
+                  </label>
+                </div>
+                <label class="check-row room-check-row">
+                  <span>CHAMFER</span>
+                  <input id="boxChamferEnabled" type="checkbox" />
+                </label>
+                <div class="measure-grid box-measure-grid">
+                  <label>
+                    <span>AMOUNT</span>
+                    <input id="boxChamferAmount" type="number" min="0" max="5" step="0.05" value="0.35" />
+                  </label>
+                  <label>
+                    <span>SEGMENTS</span>
+                    <input id="boxChamferSegments" type="number" min="1" max="32" step="1" value="8" />
+                  </label>
+                </div>
+                <label class="check-row room-check-row">
+                  <span>FLOOR CHAMFER?</span>
+                  <input id="boxFloorChamferEnabled" type="checkbox" />
+                </label>
+                <label class="check-row room-check-row">
+                  <span>FLOOR CLOSED</span>
+                  <input id="floorClosed" type="checkbox" checked />
+                </label>
+                <div class="measure-subtitle">CEILING</div>
+                <button id="toggleCeiling" class="chip" type="button">add ceiling</button>
+                <div class="measure-grid box-measure-grid">
+                  <label>
+                    <span>WIDTH</span>
+                    <input id="ceilingWidth" type="number" min="1" max="28" step="0.25" value="10" />
+                  </label>
+                  <label>
+                    <span>DEPTH</span>
+                    <input id="ceilingDepth" type="number" min="1" max="28" step="0.25" value="8" />
+                  </label>
+                </div>
+              </div>
+              <div id="sphereMeasureControls" class="measure-grid sphere-measure-grid" hidden>
+                <label>
+                  <span>RADIUS</span>
+                  <input id="sphereRadius" type="number" min="2" max="20" step="0.25" value="5" />
+                </label>
+                <label>
+                  <span>SHELL</span>
+                  <input id="sphereThickness" type="number" min="0" max="1.2" step="0.05" value="0.25" />
+                </label>
+                <label>
+                  <span>SEGMENTS</span>
+                  <input id="sphereSegments" type="number" min="64" max="1536" step="16" value="256" />
+                </label>
+              </div>
+              <div id="sphereRoomOptions" class="sphere-room-options" hidden>
+                <label class="check-row room-check-row">
+                  <span>FLOOR</span>
+                  <input id="sphereFloorEnabled" type="checkbox" checked />
+                </label>
+                <div id="sphereFloorShellRow" class="measure-grid sphere-floor-grid">
+                  <label>
+                    <span>FLOOR SHELL</span>
+                    <input id="sphereFloorShell" type="number" min="0" max="20" step="0.05" value="0.25" />
+                  </label>
+                </div>
+                <div class="button-row">
+                  <button class="chip active" data-sphere-material="wall" type="button">wall</button>
+                  <button class="chip" data-sphere-material="glass" type="button">glass</button>
+                </div>
+                <div id="sphereGlassControls" class="sphere-glass-controls" hidden>
+                  <div class="slider-row">
+                    <label for="glassBlur">GLASS BLUR</label>
+                    <input id="glassBlur" type="range" min="0" max="1" step="0.01" value="0.32" />
+                    <output id="glassBlurOut">0.32</output>
+                  </div>
+                </div>
+                <div class="sphere-opening-controls">
+                  <div class="panel-title">SURFACE PATCH</div>
+                  <button id="addSphereOpening" class="chip" type="button">add patch</button>
+                  <button id="placeSphereOpening" class="chip" type="button">place by hand</button>
+                  <div class="slider-row">
+                    <label for="openingLong">LONG</label>
+                    <input id="openingLong" type="range" min="0.4" max="6" step="0.1" value="2.4" />
+                    <output id="openingLongOut">2.4</output>
+                  </div>
+                  <div class="slider-row">
+                    <label for="openingShort">SHORT</label>
+                    <input id="openingShort" type="range" min="0.3" max="4" step="0.1" value="1.2" />
+                    <output id="openingShortOut">1.2</output>
+                  </div>
+                  <div class="opening-list" id="openingList" aria-label="Sphere patches"></div>
+                </div>
+              </div>
+            </div>
+            <div class="preview-mode-actions">
+              <button id="wireframeMode" class="start-button active" type="button">WIREFRAME</button>
+              <button id="startScene" class="start-button" type="button">PREVIEW</button>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-title">SLICE</div>
+            <label class="check-row strong">
+              <span>SLICE PLANE</span>
+              <input id="sliceEnabled" type="checkbox" />
+            </label>
+            <label id="sliceIncludeFloorRow" class="check-row">
+              <span>INCLUDE FLOOR</span>
+              <input id="sliceIncludeFloor" type="checkbox" checked />
+            </label>
+            <div class="measure-subtitle">SLICE END</div>
+            <div class="button-row">
+              <button class="chip active" data-slice-cap="none" type="button">none</button>
+              <button class="chip" data-slice-cap="wall" type="button">wall</button>
+              <button class="chip" data-slice-cap="window" type="button">glass</button>
+            </div>
+            <div class="slider-row">
+              <label for="sliceOffset">MOVE</label>
+              <input id="sliceOffset" type="range" min="-10" max="10" step="0.1" value="0" />
+              <output id="sliceOffsetOut">0</output>
+            </div>
+            <div class="slider-row">
+              <label for="sliceYaw">YAW</label>
+              <input id="sliceYaw" type="range" min="0" max="359" step="1" value="0" />
+              <output id="sliceYawOut">0</output>
+            </div>
+            <div class="slider-row">
+              <label for="slicePitch">PITCH</label>
+              <input id="slicePitch" type="range" min="-180" max="180" step="1" value="0" />
+              <output id="slicePitchOut">0</output>
+            </div>
+            <div class="slider-row">
+              <label for="sliceRoll">ROLL</label>
+              <input id="sliceRoll" type="range" min="-180" max="180" step="1" value="0" />
+              <output id="sliceRollOut">0</output>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-title">BACKGROUND</div>
+            <div class="background-presets">
+              <button class="chip active" data-bg-preset="#ffffff" type="button">bg: white</button>
+              <button class="chip" data-bg-preset="#000000" type="button">bg: black</button>
+              <label class="color-chip">
+                <span>color</span>
+                <input id="backgroundColor" type="color" value="#ffffff" />
+              </label>
+            </div>
+            <div class="gradient-tools">
+              <button id="gradientToggle" class="chip" type="button">grad off</button>
+              <button id="gradientEdit" class="chip" type="button">edit line</button>
+              <button id="gradientRandom" class="chip" type="button">random</button>
+            </div>
+            <div id="gradientStrip" class="gradient-editor-strip" aria-label="Gradient preview"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-title">LIGHT</div>
+            <div class="measure-subtitle">DOME</div>
+            <div id="domeHdriControls" class="hdri-controls">
+              <button id="loadHdri" class="chip" type="button">load hdri</button>
+              <button id="defaultHdri" class="chip active" type="button">default dome</button>
+              <span id="hdriName" hidden></span>
+              <input id="hdriInput" type="file" accept=".hdr,image/*" hidden />
+            </div>
+            <div class="slider-row">
+              <label for="domeRotation">DOME ROT</label>
+              <input id="domeRotation" type="range" min="0" max="359" step="1" value="0" />
+              <output id="domeRotationOut">0</output>
+            </div>
+            <div class="measure-subtitle">SUNLIGHT</div>
+            <div class="slider-row">
+              <label for="sunYaw">YAW</label>
+              <input id="sunYaw" type="range" min="0" max="359" step="1" value="45" />
+              <output id="sunYawOut">45</output>
+            </div>
+            <div class="slider-row">
+              <label for="sunPitch">HEIGHT</label>
+              <input id="sunPitch" type="range" min="5" max="88" step="1" value="52" />
+              <output id="sunPitchOut">52</output>
+            </div>
+            <div class="slider-row">
+              <label for="sunIntensity">POWER</label>
+              <input id="sunIntensity" type="range" min="0" max="8" step="0.1" value="3.2" />
+              <output id="sunIntensityOut">3.2</output>
+            </div>
+            <div class="measure-subtitle">GLOBAL ILLUMINATION</div>
+            <div class="slider-row">
+              <label for="globalFill">FILL</label>
+              <input id="globalFill" type="range" min="0" max="4" step="0.1" value="1.6" />
+              <output id="globalFillOut">1.6</output>
+            </div>
+            <div class="slider-row">
+              <label for="lightingContrast">CONTRAST</label>
+              <input id="lightingContrast" type="range" min="0.3" max="2.5" step="0.1" value="1" />
+              <output id="lightingContrastOut">1.0</output>
+            </div>
+            <div class="slider-row">
+              <label for="bloomStrength">BLOOM</label>
+              <input id="bloomStrength" type="range" min="0" max="3" step="0.1" value="0" />
+              <output id="bloomStrengthOut">0.0</output>
+            </div>
+            <div class="measure-subtitle">WIREFRAME</div>
+            <label class="color-chip">
+              <span>contour</span>
+              <input id="wireframeColor" type="color" value="#111111" />
+            </label>
+            <label class="check-row">
+              <span>LINES</span>
+              <input id="wireframeLines" type="checkbox" checked />
+            </label>
+            <label class="check-row">
+              <span>CUT LINES</span>
+              <input id="windowCutLines" type="checkbox" checked />
+            </label>
+            <label class="check-row">
+              <span>GRID</span>
+              <input id="gridVisible" type="checkbox" checked />
+            </label>
+            <div class="slider-row">
+              <label for="gridSegments">GRID SEG</label>
+              <input id="gridSegments" type="range" min="2" max="40" step="1" value="10" />
+              <output id="gridSegmentsOut">10</output>
+            </div>
+          </section>
+
+          <section class="panel asset-bank-panel">
+            <div class="panel-title">ASSET LIBRARY</div>
+            <div class="asset-bank-grid">
+              <button id="addChair" class="asset-bank-button" type="button">
+                <span>CHAIR</span>
+                <small>seat + back</small>
+              </button>
+              <button id="addTable" class="asset-bank-button" type="button">
+                <span>TABLE</span>
+                <small>top + legs</small>
+              </button>
+            </div>
+            <div class="asset-utility-row">
+              <button id="addBlock" type="button">BLOCK</button>
+              <button id="addPanel" type="button">PANEL</button>
+            </div>
+          </section>
+
+        </aside>
+        <div id="sidebarResizeHandle" class="sidebar-resize-handle" aria-hidden="true"></div>
+
+        <section class="stage-wrap" aria-label="Room preview">
+          <div class="viewer-stage">
+            <div id="viewerCanvas" class="viewer-canvas viewer-frame-free" tabindex="0">
+              <canvas id="backgroundCanvas"></canvas>
+              <canvas id="sceneCanvas"></canvas>
+              <canvas id="bloomCanvas"></canvas>
+              <div class="viewport-tool-strip viewport-tool-strip-left">
+                <button id="symmetryToggle" type="button" aria-pressed="false" title="symmetry">SYM</button>
+              </div>
+              <div class="viewport-tool-strip viewport-tool-strip-right">
+                <button id="orthographicToggle" type="button" aria-pressed="false" title="orthographic view">ORT</button>
+                <button data-camera-view="iso-right" type="button" title="isometric right">ISO R</button>
+                <button data-camera-view="iso-right-reverse" type="button" title="isometric right reverse">ISO R2</button>
+                <button data-camera-view="iso-left" type="button" title="isometric left">ISO L</button>
+                <button data-camera-view="iso-left-reverse" type="button" title="isometric left reverse">ISO L2</button>
+                <button data-camera-view="top-right" type="button" title="top right diagonal">TOP R</button>
+                <button data-camera-view="top-right-reverse" type="button" title="top right reverse diagonal">TOP R2</button>
+                <button data-camera-view="top-left" type="button" title="top left diagonal">TOP L</button>
+                <button data-camera-view="top-left-reverse" type="button" title="top left reverse diagonal">TOP L2</button>
+                <button data-camera-view="right" type="button" title="right side">R</button>
+                <button data-camera-view="right-reverse" type="button" title="front side">R2</button>
+                <button data-camera-view="left" type="button" title="left side">L</button>
+                <button data-camera-view="left-reverse" type="button" title="back side">L2</button>
+              </div>
+              <div class="preview-fps">FPS <strong id="fpsReadout">N/A</strong></div>
+              <div id="gradientOverlay" class="gradient-editor-overlay" hidden></div>
+            </div>
+          </div>
+          <section class="asset-layer-panel" hidden>
+            <div class="panel-title">ASSET LAYERS</div>
+            <div class="object-list" id="objectList" aria-label="Objects"></div>
+            <div class="asset-transform-group">
+              <div class="panel-title">SELECTED OBJECT SIZE</div>
+              <div class="slider-row">
+                <label for="sizeX">X</label>
+                <input id="sizeX" type="range" min="0.5" max="5" step="0.1" value="2.4" />
+                <output id="sizeXOut">2.4</output>
+              </div>
+              <div class="slider-row">
+                <label for="sizeY">Y</label>
+                <input id="sizeY" type="range" min="0.3" max="5" step="0.1" value="1.4" />
+                <output id="sizeYOut">1.4</output>
+              </div>
+              <div class="slider-row">
+                <label for="sizeZ">Z</label>
+                <input id="sizeZ" type="range" min="0.3" max="5" step="0.1" value="1.6" />
+                <output id="sizeZOut">1.6</output>
+              </div>
+            </div>
+            <div class="asset-transform-group">
+              <div class="panel-title">SELECTED OBJECT POSITION</div>
+              <div class="slider-row">
+                <label for="posX">X</label>
+                <input id="posX" type="range" min="-5" max="5" step="0.25" value="0" />
+                <output id="posXOut">0</output>
+              </div>
+              <div id="posYRow" class="slider-row" hidden>
+                <label for="posY">Y</label>
+                <input id="posY" type="range" min="0" max="10" step="0.25" value="0" />
+                <output id="posYOut">0</output>
+              </div>
+              <div class="slider-row">
+                <label for="posZ">Z</label>
+                <input id="posZ" type="range" min="-4" max="4" step="0.25" value="0" />
+                <output id="posZOut">0</output>
+              </div>
+            </div>
+            <div class="asset-transform-group">
+              <div class="panel-title">SELECTED OBJECT ROTATE</div>
+              <label class="check-row strong">
+                <span>GROUND SNAP</span>
+                <input id="groundSnap" type="checkbox" checked />
+              </label>
+              <div class="slider-row">
+                <label for="yaw">YAW</label>
+                <input id="yaw" type="range" min="0" max="359" step="1" value="0" />
+                <output id="yawOut">0</output>
+              </div>
+              <div class="slider-row">
+                <label for="pitch">PITCH</label>
+                <input id="pitch" type="range" min="-180" max="180" step="1" value="0" />
+                <output id="pitchOut">0</output>
+              </div>
+              <div class="slider-row">
+                <label for="roll">ROLL</label>
+                <input id="roll" type="range" min="-180" max="180" step="1" value="0" />
+                <output id="rollOut">0</output>
+              </div>
+              <div class="flip-grid" aria-label="Snap rotation controls">
+                <button data-flip="pitch:-90" type="button">PITCH -90</button>
+                <button data-flip="pitch:90" type="button">PITCH +90</button>
+                <button data-flip="roll:-90" type="button">ROLL -90</button>
+                <button data-flip="roll:90" type="button">ROLL +90</button>
+              </div>
+            </div>
+          </section>
+          <div id="wallWindowPopover" class="wall-window-popover" hidden>
+            <div class="panel-title">WINDOW</div>
+            <button id="lookSurface" class="chip" type="button">look</button>
+            <label>
+              <span>WIDTH</span>
+              <input id="windowWidth" type="number" min="0.2" max="8" step="0.1" value="1.6" />
+            </label>
+            <label>
+              <span>HEIGHT</span>
+              <input id="windowHeight" type="number" min="0.2" max="6" step="0.1" value="1.1" />
+            </label>
+            <div id="windowEditControls" class="window-edit-controls" hidden>
+              <button id="centerWindow" class="chip" type="button">center</button>
+              <label class="window-slider-row">
+                <span>LEFT / RIGHT</span>
+                <input id="windowOffsetX" type="range" min="-5" max="5" step="0.05" value="0" />
+                <output id="windowOffsetXOut">0</output>
+              </label>
+              <label class="window-slider-row">
+                <span>UP / DOWN</span>
+                <input id="windowOffsetY" type="range" min="0" max="4" step="0.05" value="0" />
+                <output id="windowOffsetYOut">0</output>
+              </label>
+              <button id="removeWindow" class="chip danger-chip" type="button">remove window</button>
+            </div>
+            <div id="wallSurfaceControls" class="wall-surface-controls" hidden>
+              <button id="addWall" class="chip" type="button">add wall</button>
+            </div>
+            <div id="chamferEditControls" class="chamfer-edit-controls" hidden>
+              <label>
+                <span>AMOUNT</span>
+                <input id="chamferEditAmount" type="number" min="0" max="5" step="0.05" value="0.35" />
+              </label>
+              <label>
+                <span>SEGMENTS</span>
+                <input id="chamferEditSegments" type="number" min="1" max="32" step="1" value="8" />
+              </label>
+              <button id="applyChamferAll" class="chip" type="button">apply all</button>
+            </div>
+            <button id="placeWindow" class="chip" type="button">place window</button>
+            <button id="removeWall" class="chip danger-chip" type="button" hidden>remove wall</button>
+          </div>
+          <section class="frame-panel">
+            <div class="frame-panel-row">
+              <button id="dockFrame" class="chip frame-dock-reset-chip" type="button">dock</button>
+              <button class="chip" data-frame="landscape" type="button">16:9</button>
+              <button class="chip" data-frame="portrait" type="button">9:16</button>
+              <button class="chip" data-frame="square" type="button">1:1</button>
+            </div>
+          </section>
+
+          <section class="viewer-export-bar">
+            <div class="viewer-export-title">export</div>
+            <div class="viewer-export-group viewer-export-group-compact">
+              <button class="viewer-export-chip active" data-export-format="png" type="button">png</button>
+              <button class="viewer-export-chip" data-export-format="jpg" type="button">jpg</button>
+            </div>
+            <label class="viewer-color-chip">
+              <span>long</span>
+              <input id="exportLongEdge" class="mini-number" type="number" min="256" max="8192" step="64" value="1600" />
+            </label>
+            <div class="viewer-export-group viewer-export-group-compact">
+              <button class="viewer-export-chip active" data-export-scale="1" type="button">1x</button>
+              <button class="viewer-export-chip" data-export-scale="2" type="button">2x</button>
+              <button class="viewer-export-chip" data-export-scale="4" type="button">4x</button>
+            </div>
+            <div class="viewer-export-group viewer-export-group-compact">
+              <button class="viewer-export-chip active" data-export-dpi="72" type="button">72</button>
+              <button class="viewer-export-chip" data-export-dpi="150" type="button">150</button>
+              <button class="viewer-export-chip" data-export-dpi="300" type="button">300</button>
+            </div>
+            <button id="exportPreview" class="viewer-export-button" type="button">image</button>
+            <button id="exportSvgLines" class="viewer-export-button" type="button">svg line</button>
+            <button id="exportFbx" class="viewer-export-button" type="button">fbx</button>
+            <button id="clearScene" class="viewer-export-chip" type="button">clear</button>
+          </section>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

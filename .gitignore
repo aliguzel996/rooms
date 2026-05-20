@@ -1,0 +1,4 @@
+node_modules/
+Rooms windows/
+dist/
+*.log
